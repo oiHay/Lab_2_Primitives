@@ -1,61 +1,81 @@
-using System;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
     [Header("Movement Parameters")]
-    [SerializeField] private float _moveSpeed;
+    [SerializeField] private float moveSpeed;
+
+    [Header("Tilt Parameters")] 
+    [SerializeField] private float tiltAmount = 15f;
+    [SerializeField] private float tiltSpeed = 5f;
     
     [Header("Bounder Parameters")]
-    [SerializeField] private float _minBoundZ;
-    [SerializeField] private float _maxBoundZ;
-    [SerializeField] private float _BoundX;
+    [SerializeField] private float minBoundZ;
+    [SerializeField] private float maxBoundZ;
+    [SerializeField] private float boundX;
 
-    private Rigidbody _rb;
+    private Rigidbody _playerRb;
 
     private void Awake()
     {
-        _rb = GetComponent<Rigidbody>();
+        _playerRb = GetComponent<Rigidbody>();
     }
 
     private void Update()
     {
-        HandleMoveInput();
+        float verticalInput = Input.GetAxis("Vertical"); // Pega o valor dos inputs verticais W(1) e S(-1)
+        float horizontalInput = Input.GetAxis("Horizontal"); // Pega o valor dos inputs horizontais A(-1) e D(1)
+        
+        HandleMoveInput(horizontalInput, verticalInput); // fazendo isso, os inputs não precisam estar dentro dos dois métodos
+        HandleTilt(horizontalInput, verticalInput);
         HandleBounder();
     }
 
-    private void HandleMoveInput()
+    private void HandleMoveInput(float horizontalInput, float verticalInput)
     {
-        float _horizontalInput = Input.GetAxis("Horizontal");
-        float _verticalInput = Input.GetAxis("Vertical");
+        _playerRb.AddForce(Vector3.forward * (moveSpeed * verticalInput));
+        _playerRb.AddForce(Vector3.right * (moveSpeed * horizontalInput));
+
+        // bool leftPressed = Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
+        // bool rightPressed =  Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow);
+        // bool upPressed = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
+        // bool downPressed = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
         
-        _rb.AddForce(Vector3.forward * (_moveSpeed * _verticalInput));
-        _rb.AddForce(Vector3.right * (_moveSpeed * _horizontalInput));
+    }
+
+    private void HandleTilt(float horizontalInput, float verticalInput)
+    {
+        float targetTiltX = -verticalInput * tiltAmount; //Variável que determina para onde o objeto player inclina e quanto inclina a partir do input vertical
+        float targetTiltZ = -horizontalInput * tiltAmount; //Variável que determina para onde o objeto player inclina e quanto inclina a partir do input horizontal
+        
+
+        Quaternion targetRotation = Quaternion.Euler(targetTiltX, 0f, targetTiltZ); // determina em quais angulos o player pode inclinar
+        transform.rotation = Quaternion.Lerp(transform.rotation, targetRotation, tiltSpeed * Time.deltaTime); // suavização entre rotação atual (0) e a atingida ao andar (tiltAmount)
     }
 
     private void HandleBounder()
     {
         Vector3 pos = transform.position; // a variável pos pega os valores do transform.position
-        Vector3 vel = _rb.linearVelocity; // a variável vel pega os valores da velocidade do rb
+        Vector3 vel = _playerRb.linearVelocity; // a variável vel pega os valores da velocidade do rb
 
-        if (pos.z >= _maxBoundZ || pos.z <= _minBoundZ) // se pos.z for menor/maior/igual os valores limites
+        if (pos.z >= maxBoundZ || pos.z <= minBoundZ) // se pos.z for menor/maior/igual os valores limites
         {
             vel.z = 0f; // a velocidade é zerada, força para de ser adicionada
         }
         
-        pos.z = Mathf.Clamp(pos.z, _minBoundZ, _maxBoundZ); // determina os valores limites de z
+        pos.z = Mathf.Clamp(pos.z, minBoundZ, maxBoundZ); // determina os valores limites de z
         
         // faz com que o player apareça do lado oposto da tela caso ele saia da mesma pela horizontal
-        if (pos.x >= _BoundX)
+        if (pos.x >= boundX)
         {
-            pos.x = -_BoundX;
+            pos.x = -boundX;
         }
-        else if (pos.x <= -_BoundX)
+        else if (pos.x <= -boundX)
         {
-            pos.x = _BoundX;
+            pos.x = boundX;
         }
 
-        _rb.linearVelocity = vel; // valor da velocidade de rb se torna o valor da variável vel
+        _playerRb.linearVelocity = vel; // valor da velocidade de rb se torna o valor da variável vel
         transform.position = pos; // valor do transform.position se torna o valor da variável pos
     }
 }
