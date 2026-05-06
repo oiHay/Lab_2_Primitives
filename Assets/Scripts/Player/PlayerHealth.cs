@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public class PlayerHealth : MonoBehaviour
+public class PlayerHealth : MonoBehaviour, IDamageable
 {
     [SerializeField] private int maxHealth = 10;
     [SerializeField] private int currentHealth;
@@ -28,7 +28,12 @@ public class PlayerHealth : MonoBehaviour
 
     private void HandleHealthOnCollision()
     {
-        currentHealth--;
+        TakeDamage(1);
+    }
+
+    public void TakeDamage(float damage)
+    {
+        currentHealth -= (int)damage;
 
         if (currentHealth <= 0)
         {
